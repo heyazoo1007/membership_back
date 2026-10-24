@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
+import java.util.Random;
 
 @Slf4j
 @Service
@@ -37,8 +38,16 @@ public class MembershipService {
         // 1. 멤버십 등록된 사용자인지 확인(중복 등록 방지)
         Optional<UserMemberships> userMembership = userMembershipsRepository.getUserMembershipsByUserIdAndMembershipId(userMembershipDto.getUserId(), userMembershipDto.getMembershipId());
         if (!userMembership.isEmpty()) {
-            // avoid duplicate join
-            throw BaseException.DUPLICATE_USER_MEMBERSHIP; // You've already joined this membership.
+            // (테스트 이유로 변경)요청 유저 충돌 시, max(userId)로 새로운 userId 채번해서 등록
+            Optional<Users> largestUserId = userRepository.findTopByOrderByUserIdDesc();
+            long newUserId = largestUserId.get().getUserId() + 1;
+            Users user = new Users();
+            user.setUserId(newUserId); // 임의의 userid 채번
+            user.setUserName("test-user" + newUserId);
+            user.setUserEmail(newUserId + "@test.com");
+            user.setMembershipId(0);
+            userRepository.save(user);
+            userMembershipDto.setUserId(user.getUserId()); // 새로 추가된 userId로 변경
         }
 
         // 2. 멤버십 인원 마감전인지

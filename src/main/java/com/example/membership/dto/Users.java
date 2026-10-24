@@ -19,16 +19,13 @@ import org.hibernate.annotations.UpdateTimestamp;
 public class Users {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long userId;
 
     @Nonnull
     private String userEmail;
 
-    @Nullable
     private String userName;
 
-    @Nonnull
     private long membershipId;
 
     @CreationTimestamp
