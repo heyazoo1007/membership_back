@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Optional;
-import java.util.Random;
 
 @Slf4j
 @Service
@@ -35,43 +34,37 @@ public class MembershipService {
 
     public void registerUserMembership(UserMemberships userMembershipDto) {
 
-        // 1. 멤버십 등록된 사용자인지 확인(중복 등록 방지)
+        // 1. 기등록된 유저인지 확인
+        Users user = userRepository.getUsersByUserId(userMembershipDto.getUserId()).orElseThrow(() -> BaseException.USER_NOT_FOUND);
+
+        // 2. 멤버십 등록된 사용자인지 확인(중복 등록 방지)
         Optional<UserMemberships> userMembership = userMembershipsRepository.getUserMembershipsByUserIdAndMembershipId(userMembershipDto.getUserId(), userMembershipDto.getMembershipId());
         if (!userMembership.isEmpty()) {
-            // (테스트 이유로 변경)요청 유저 충돌 시, max(userId)로 새로운 userId 채번해서 등록
-            Optional<Users> largestUserId = userRepository.findTopByOrderByUserIdDesc();
-            long newUserId = largestUserId.get().getUserId() + 1;
-            Users user = new Users();
-            user.setUserId(newUserId); // 임의의 userid 채번
-            user.setUserName("test-user" + newUserId);
-            user.setUserEmail(newUserId + "@test.com");
-            user.setMembershipId(0);
-            userRepository.save(user);
-            userMembershipDto.setUserId(user.getUserId()); // 새로 추가된 userId로 변경
+            // avoid duplicate join
+            throw BaseException.DUPLICATE_USER_MEMBERSHIP; // You've already joined this membership.
         }
 
-        // 2. 멤버십 인원 마감전인지
+        // 3. 멤버십 인원 마감전인지
         Memberships membership = membershipRepository.getMembershipsByMembershipId(userMembershipDto.getMembershipId()).orElseThrow(
                 () -> BaseException.MEMBERSHIP_NOT_FOUND);
-
+        
         if (membership.getTotalLimit() < membership.getCurrentCount()) {
             throw BaseException.OUT_OF_MEMBERSHIP_OCCUPATION; // membership is out of occupation.
         }
 
-        // 3. 유저-멤버십 추가
+        // 4. 유저-멤버십 추가
         UserMemberships userMembershipVO = new UserMemberships();
         userMembershipVO.setUserId(userMembershipDto.getUserId());
         userMembershipVO.setMembershipId(userMembershipDto.getMembershipId());
         userMembershipVO.setRegisteredAt(LocalDateTime.now().format(DateTimeFormatter.ofPattern(DateTimeUtils.FORMAT_STRING_TIMESTAMP)));
         userMembershipsRepository.save(userMembershipVO);
 
-        // 4. user의 membership_id update
-        Users user = userRepository.getUsersByUserId(userMembershipDto.getUserId()).orElseThrow(() -> BaseException.USER_NOT_FOUND);
+        // 5. user의 membership_id update
         user.setMembershipId(userMembershipDto.getMembershipId());
         user.setUpdatedAt(LocalDateTime.now().format(DateTimeFormatter.ofPattern(DateTimeUtils.FORMAT_STRING_TIMESTAMP)));
         userRepository.save(user); // 스냅샷으로 변경사항 확인 후 update? - dirty checking
 
-        // 5. member의 count + 1
+        // 6. member의 count + 1
         membership.setCurrentCount(membership.getCurrentCount() + 1);
         membershipRepository.save(membership);
     }

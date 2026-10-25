@@ -19,6 +19,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 public class Users {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long userId;
 
     @Nonnull

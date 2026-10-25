@@ -7,6 +7,4 @@ import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<Users, Long> {
     Optional<Users> getUsersByUserId(long userId);
-
-    Optional<Users> findTopByOrderByUserIdDesc();
 }
