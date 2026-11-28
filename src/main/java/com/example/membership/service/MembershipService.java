@@ -61,7 +61,6 @@ public class MembershipService {
 
         // 5. user의 membership_id update
         user.setMembershipId(userMembershipDto.getMembershipId());
-        user.setUpdatedAt(LocalDateTime.now().format(DateTimeFormatter.ofPattern(DateTimeUtils.FORMAT_STRING_TIMESTAMP)));
         userRepository.save(user); // 스냅샷으로 변경사항 확인 후 update? - dirty checking
 
         // 6. member의 count + 1
