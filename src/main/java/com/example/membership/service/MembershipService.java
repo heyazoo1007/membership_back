@@ -33,6 +33,7 @@ public class MembershipService {
     }
 
     public void registerUserMembership(UserMemberships userMembershipDto) {
+        log.info("[Log:process] entered registerUserMembership()");
 
         // 1. 기등록된 유저인지 확인
         Users user = userRepository.getUsersByUserId(userMembershipDto.getUserId()).orElseThrow(() -> BaseException.USER_NOT_FOUND);
@@ -41,6 +42,7 @@ public class MembershipService {
         Optional<UserMemberships> userMembership = userMembershipsRepository.getUserMembershipsByUserIdAndMembershipId(userMembershipDto.getUserId(), userMembershipDto.getMembershipId());
         if (!userMembership.isEmpty()) {
             // avoid duplicate join
+            log.info("[Log:exception] DUPLICATE_USER_MEMBERSHIP");
             throw BaseException.DUPLICATE_USER_MEMBERSHIP; // You've already joined this membership.
         }
 
@@ -49,6 +51,7 @@ public class MembershipService {
                 () -> BaseException.MEMBERSHIP_NOT_FOUND);
         
         if (membership.getTotalLimit() < membership.getCurrentCount()) {
+            log.info("[Log:exception] OUT_OF_MEMBERSHIP_OCCUPATION");
             throw BaseException.OUT_OF_MEMBERSHIP_OCCUPATION; // membership is out of occupation.
         }
 
@@ -58,13 +61,16 @@ public class MembershipService {
         userMembershipVO.setMembershipId(userMembershipDto.getMembershipId());
         userMembershipVO.setRegisteredAt(LocalDateTime.now().format(DateTimeFormatter.ofPattern(DateTimeUtils.FORMAT_STRING_TIMESTAMP)));
         userMembershipsRepository.save(userMembershipVO);
+        log.info("[Log:process] UserMembership has been successfully updated. userMembershipId = " + userMembershipVO.getUserMembershipId());
 
         // 5. user의 membership_id update
         user.setMembershipId(userMembershipDto.getMembershipId());
         userRepository.save(user); // 스냅샷으로 변경사항 확인 후 update? - dirty checking
+        log.info("[Log:process] User has been successfully updated. userId = " + user.getUserId());
 
         // 6. member의 count + 1
         membership.setCurrentCount(membership.getCurrentCount() + 1);
         membershipRepository.save(membership);
+        log.info("[process] Membership has been successfully updated. membershipId = " + membership.getMembershipId());
     }
 }
